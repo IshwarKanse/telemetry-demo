@@ -1,0 +1,21 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  annotations:
+    advisor.opentelemetry.io/recommendation: otel-gateway-1e1932f5dea2
+  name: advisor-otel-gateway-1e1932f5dea2
+  namespace: observability
+spec:
+  policy:
+    id: advisor-otel-gateway-1e1932f5dea2
+    name: 'Health probe spans of checkout: /healthz'
+    trace:
+      keep:
+        percentage: 0
+      match:
+      - exact: checkout
+        resourceAttribute: service.name
+      - exact: /healthz
+        spanAttribute: http.route
+  targetRefs:
+  - name: otel-gateway
