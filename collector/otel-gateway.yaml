@@ -4,6 +4,9 @@ metadata:
   name: otel-gateway
   namespace: observability
 spec:
+  # The contrib image at the version of the advisor's replay engine, so that a policy proven
+  # by replay runs on the same OTTL and filter processor here.
+  image: ghcr.io/open-telemetry/opentelemetry-collector-releases/opentelemetry-collector-contrib:0.166.0
   mode: deployment
   replicas: 1
   resources:
