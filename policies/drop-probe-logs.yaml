@@ -1,0 +1,21 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  name: drop-probe-logs
+  namespace: observability
+spec:
+  targetRefs:
+  - name: otel-gateway
+  policy:
+    id: drop-probe-logs
+    name: Drop probe logs
+    description: Drops health, readiness and liveness probe request logs unless they are warnings or errors.
+    log:
+      match:
+      - logField: body
+        regex: "GET /(healthz|readyz|livez)"
+      - logField: severity_text
+        regex: "^(warn|warning|error|fatal)"
+        caseInsensitive: true
+        negate: true
+      keep: none
