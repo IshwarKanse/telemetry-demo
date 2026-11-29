@@ -1,0 +1,21 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: TelemetryAdvisor
+metadata:
+  name: advisor
+  namespace: observability
+spec:
+  signals: [logs, traces]
+  # This small test cluster sends little telemetry, so the advisor samples a larger share over a
+  # shorter window than the production defaults of 1% over 6h, to have enough records to analyze.
+  sampling:
+    percent: 20
+    window: 1h
+  protect:
+    logTypes: [audit]
+  # The model only describes findings. Its API key is in the Secret named here, which is created
+  # on the cluster and never committed. Without that Secret the advisor describes findings by rule.
+  model:
+    protocol: anthropic
+    endpoint: https://api.anthropic.com
+    name: claude-sonnet-5-5
+    credentialsSecret: advisor-model
