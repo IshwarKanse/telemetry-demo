@@ -1,0 +1,21 @@
+apiVersion: opentelemetry.io/v1alpha1
+kind: TelemetryPolicy
+metadata:
+  annotations:
+    advisor.opentelemetry.io/recommendation: otel-agent-payments-44cf76801e09
+  name: advisor-otel-agent-payments-44cf76801e09
+  namespace: observability
+spec:
+  policy:
+    id: advisor-otel-agent-payments-44cf76801e09
+    name: 'Health probe spans of payments: /readyz'
+    trace:
+      keep:
+        percentage: 0
+      match:
+      - exact: payments
+        resourceAttribute: service.name
+      - exact: /readyz
+        spanAttribute: http.route
+  targetRefs:
+  - name: otel-agent-payments
