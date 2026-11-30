@@ -14,7 +14,7 @@ payments workloads ─► otel-agent-payments ───────────�
 
 - `collector/otel-gateway.yaml`: the gateway. It receives OTLP over gRPC (4317) and HTTP (4318) and exports to `debug` only.
 - `collector/otel-agent-shop.yaml` and `collector/otel-agent-payments.yaml`: one agent per application. Each receives OTLP and forwards logs and traces to `otel-gateway-collector.observability.svc:4317`.
-- `advisor/telemetry-advisor.yaml`: the TelemetryAdvisor. Its selector is empty, so it analyzes all three collectors. It samples 5% of their records over one hour.
+- `advisor/telemetry-advisor.yaml`: the TelemetryAdvisor. Its selector is empty, so it analyzes all three collectors. It samples 5% of their records over 30 minutes.
 - `policies/`: the TelemetryPolicies. A policy for an agent drops the records there, before they reach the gateway.
 - `workloads/`: telemetrygen Deployments that stand in for the applications (below).
 
