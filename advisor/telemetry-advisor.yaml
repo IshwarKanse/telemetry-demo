@@ -7,8 +7,9 @@ spec:
   signals: [logs, traces]
   # This small test cluster sends little telemetry, so the advisor samples a larger share over a
   # shorter window than the production defaults of 1% over 6h, to have enough records to analyze.
+  # It analyzes the gateway and both agents, so it samples 5% to keep their stores in memory.
   sampling:
-    percent: 20
+    percent: 5
     window: 1h
   protect:
     logTypes: [audit]
