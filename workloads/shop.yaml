@@ -78,7 +78,8 @@ spec:
           allowPrivilegeEscalation: false
           capabilities: {drop: [ALL]}
 ---
-# Single-span health check traces of checkout, about 5 per second.
+# Health check traces of checkout on /healthz, about 5 spans per second. telemetrygen sends at
+# least one child span, so each trace is a client and a server span, both with the route.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
