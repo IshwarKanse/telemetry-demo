@@ -1,0 +1,153 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: shop
+---
+# Probe-like access logs of a frontend, about 50 per second (raised from 5: at 5 per second they
+# held about 0.2% of the gateway's log bytes next to the cluster's own logs, under the 1% floor).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-probe-logs
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: frontend-probe-logs}
+  template:
+    metadata:
+      labels: {app: frontend-probe-logs}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - logs
+        - --otlp-endpoint=otel-agent-shop-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=50
+        - --service=frontend
+        - --otlp-attributes=k8s.namespace.name="shop"
+        - --otlp-attributes=k8s.container.name="frontend"
+        - --body=GET /healthz 200 0.002s kube-probe/1.31
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+# Normal application logs of the same frontend, about 1 per second.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: frontend-order-logs
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: frontend-order-logs}
+  template:
+    metadata:
+      labels: {app: frontend-order-logs}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - logs
+        - --otlp-endpoint=otel-agent-shop-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=1
+        - --service=frontend
+        - --otlp-attributes=k8s.namespace.name="shop"
+        - --otlp-attributes=k8s.container.name="frontend"
+        - --body=order placed id=1042
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+# Single-span health check traces of checkout, about 5 per second.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-healthz-traces
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: checkout-healthz-traces}
+  template:
+    metadata:
+      labels: {app: checkout-healthz-traces}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - traces
+        - --otlp-endpoint=otel-agent-shop-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=5
+        - --service=checkout
+        - --otlp-attributes=k8s.namespace.name="shop"
+        - --child-spans=0
+        - --telemetry-attributes=http.route="/healthz"
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+# Multi-span order traces of checkout, about 2 per second.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: checkout-order-traces
+  namespace: shop
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: checkout-order-traces}
+  template:
+    metadata:
+      labels: {app: checkout-order-traces}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - traces
+        - --otlp-endpoint=otel-agent-shop-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=2
+        - --service=checkout
+        - --otlp-attributes=k8s.namespace.name="shop"
+        - --child-spans=3
+        - --telemetry-attributes=http.route="/orders"
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}

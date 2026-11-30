@@ -1,0 +1,83 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: payments
+---
+# Readiness probe traces of payments on /readyz, about 5 spans per second. telemetrygen sends at
+# least one child span, so each trace is a client and a server span, both with the route.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-probe
+  namespace: payments
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: payments-probe}
+  template:
+    metadata:
+      labels: {app: payments-probe}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - traces
+        - --otlp-endpoint=otel-agent-payments-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=5
+        - --service=payments
+        - --otlp-attributes=k8s.namespace.name="payments"
+        - --child-spans=0
+        - --telemetry-attributes=http.route="/readyz"
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
+---
+# A chatty info log of the payments API, about 50 per second. At 20 per second these short
+# records would hold only about 1% of the gateway's log bytes next to the cluster's own logs,
+# at the advisor's 1% floor; at 50 per second they hold about 3%.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: payments-api
+  namespace: payments
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: payments-api}
+  template:
+    metadata:
+      labels: {app: payments-api}
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+      - name: telemetrygen
+        image: ghcr.io/open-telemetry/opentelemetry-collector-contrib/telemetrygen:v0.166.0
+        args:
+        - logs
+        - --otlp-endpoint=otel-agent-payments-collector.observability.svc:4317
+        - --otlp-insecure
+        - --duration=inf
+        - --rate=50
+        - --service=payments
+        - --otlp-attributes=k8s.namespace.name="payments"
+        - --otlp-attributes=k8s.container.name="api"
+        - --severity-text=Info
+        - --severity-number=9
+        - --body=payment cache refreshed
+        resources:
+          requests: {cpu: 10m, memory: 32Mi}
+          limits: {memory: 128Mi}
+        securityContext:
+          allowPrivilegeEscalation: false
+          capabilities: {drop: [ALL]}
